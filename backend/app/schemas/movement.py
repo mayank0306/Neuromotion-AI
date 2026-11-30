@@ -114,6 +114,6 @@ class AnalysisResponse(BaseModel):
     metrics: Dict[str, MetricWithTag]  # Individual metrics with measured/estimated tags
     feedback: List[str] = []  # Clinical and form feedback
     explanations: Dict[str, str] = {}  # Explanations for low scores (identifying joint/phase deviations)
-    clinical_quality_score: Optional[float] = None  # Continuous score from KIMORE regression head
-    movement_correct: Optional[bool] = None  # Binary classification from UI-PRMD classification head
+    clinical_quality_score: Optional[float] = None  # Planned KIMORE quality score (0-100)
+    movement_correct: Optional[bool] = None  # Binary correctness classification (REHAB24-6 primary; UI-PRMD not used)
     processing_time_ms: int

@@ -1,0 +1,53 @@
+exercise_id,exercise_name,person_id,accuracy,n_reps
+1,Arm Abduction,1,0.5833333333333334,24
+1,Arm Abduction,2,0.9,20
+1,Arm Abduction,3,0.95,20
+1,Arm Abduction,4,0.5714285714285714,21
+1,Arm Abduction,5,0.6190476190476191,21
+1,Arm Abduction,6,1.0,10
+1,Arm Abduction,7,0.9,20
+1,Arm Abduction,8,0.95,20
+1,Arm Abduction,9,0.9545454545454546,22
+2,Arm VW,1,0.46153846153846156,26
+2,Arm VW,2,0.48,25
+2,Arm VW,3,0.5,22
+2,Arm VW,4,0.7391304347826086,23
+2,Arm VW,5,0.45,20
+2,Arm VW,6,0.42857142857142855,21
+2,Arm VW,7,0.4583333333333333,24
+2,Arm VW,8,0.36363636363636365,22
+2,Arm VW,9,0.4,25
+3,Table Push-Ups,1,0.75,16
+3,Table Push-Ups,2,0.625,8
+3,Table Push-Ups,3,0.46153846153846156,13
+3,Table Push-Ups,4,1.0,10
+3,Table Push-Ups,5,0.0,10
+3,Table Push-Ups,6,1.0,10
+3,Table Push-Ups,8,1.0,10
+3,Table Push-Ups,9,0.5454545454545454,11
+4,Leg Abduction,1,0.7333333333333333,30
+4,Leg Abduction,2,1.0,21
+4,Leg Abduction,3,0.6666666666666666,27
+4,Leg Abduction,4,0.7142857142857143,21
+4,Leg Abduction,5,0.8095238095238095,21
+4,Leg Abduction,6,0.8333333333333334,24
+4,Leg Abduction,7,0.95,20
+4,Leg Abduction,8,0.9130434782608695,23
+4,Leg Abduction,9,0.6956521739130435,23
+5,Lunge,2,0.65,20
+5,Lunge,3,0.6190476190476191,21
+5,Lunge,4,0.5,20
+5,Lunge,5,0.76,25
+5,Lunge,6,0.65,20
+5,Lunge,7,0.65,20
+5,Lunge,8,0.48,25
+5,Lunge,9,0.7391304347826086,23
+6,Squats,1,0.8888888888888888,27
+6,Squats,2,0.8636363636363636,22
+6,Squats,3,0.5,20
+6,Squats,4,0.75,20
+6,Squats,5,0.45,20
+6,Squats,6,0.7619047619047619,21
+6,Squats,7,0.55,20
+6,Squats,8,0.3333333333333333,18
+6,Squats,9,0.6086956521739131,23

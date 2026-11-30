@@ -39,7 +39,7 @@ class AIService:
 
     Uses pretrained MediaPipe BlazePose for real-time / video pose detection,
     a unified FeatureEngineering layer, and two PyTorch MLPs:
-    1. RehabQualityMLP (Flagship: UI-PRMD classification head + KIMORE regression head)
+    1. RehabQualityMLP (Flagship: binary correctness classification [REHAB24-6 primary; UI-PRMD not used] + planned KIMORE quality score)
     2. YogaClassifierMLP (Supporting: Kaggle 5-Class Yoga pose classification)
     Deterministic geometry for Posture, Gait, Balance, and Flexibility.
     """
@@ -293,8 +293,8 @@ class AIService:
                                      exercise_id: str = "shoulder-abduction") -> Dict[str, Any]:
         """
         Flagship module: Rehab Movement Quality Assessment.
-        Predicts continuous quality score (via KIMORE regression head),
-        evaluates correct/incorrect form (via UI-PRMD classification head),
+        Predicts continuous quality score (planned KIMORE head),
+        evaluates correct/incorrect form (REHAB24-6 primary; UI-PRMD not used),
         and explains which joint/phase caused a low score using deviations from persisted class means.
         """
         frames = self._normalize_input_frames(landmarks_input)
@@ -379,7 +379,7 @@ class AIService:
         }
         overall_composite = sum(score_breakdown.values())
 
-        # Blend composite score with KIMORE regression head score
+        # Blend composite score with continuous model quality score
         final_quality_score = float(0.6 * overall_composite + 0.4 * clinical_quality_score)
 
         # Structure metrics with measured vs estimated tags
@@ -444,13 +444,13 @@ class AIService:
                 value=clinical_quality_score,
                 tag="estimated",
                 unit="score (0-100)",
-                description="Continuous quality score predicted by KIMORE regression head",
+                description="Continuous quality score (planned KIMORE calibration)",
             ),
             "movement_form_classification": MetricWithTag(
                 value=1.0 if is_correct else 0.0,
                 tag="estimated",
                 unit="binary (1=correct, 0=incorrect)",
-                description="UI-PRMD form correctness classification",
+                description="Binary form correctness classification (REHAB24-6 primary; UI-PRMD not used)",
             ),
         }
 

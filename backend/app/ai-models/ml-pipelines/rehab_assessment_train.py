@@ -1,8 +1,8 @@
 """
-Rehabilitation Assessment Model Training Pipeline.
-Trains RehabQualityMLP multi-task model on UI-PRMD (classification) and KIMORE (regression) datasets.
-Uses shared FeatureEngineering layer and strict subject-level splitting (never frame/rep).
-Persists training-set class means for inference corrections.
+Legacy Rehabilitation Assessment Model Training Pipeline (synthetic scaffold).
+Note: For Phase 1 REHAB24-6 training & LOPO evaluation, use `src/models/baseline.py`.
+REHAB24-6 is the primary dataset, KIMORE is planned, and UI-PRMD was not used
+(its download was not accessible).
 """
 
 import sys

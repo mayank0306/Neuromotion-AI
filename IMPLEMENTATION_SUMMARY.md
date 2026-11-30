@@ -98,7 +98,7 @@
   - Training loop with validation
 
 - Created `/backend/app/ai-models/ml-pipelines/rehab_assessment_train.py`:
-  - Multi-task MLP with classification (UI-PRMD) and regression (KIMORE) heads
+  - Legacy multi-task MLP scaffold (Phase 1 uses `src/models/baseline.py` on REHAB24-6; KIMORE is planned; UI-PRMD was not used because its download was not accessible)
   - Dual dataset handling
   - Combined training loop
 
@@ -113,9 +113,9 @@ Upon confirmation, I would proceed with:
 4. Add angle deviation calculations based on reference means
 
 ### Phase 3: Rehabilitation Assessment Module (Core)
-1. Implement actual dual-head model (classification + regression)
-2. Create subject-independent splitting logic for UI-PRMD
-3. Implement stratified splitting for KIMORE by diagnosis group
+1. Primary dataset: **REHAB24-6** (leave-one-person-out evaluation across 6 exercises)
+2. **KIMORE** is planned for continuous clinical quality scoring
+3. **UI-PRMD** was not used (its download was not accessible); legacy splitting helper retained for reference
 4. Develop explainable AI component for joint-level deviation analysis
 5. Persist reference means from training data
 

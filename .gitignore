@@ -86,7 +86,10 @@ dist/
 *.model
 *.pt
 *.h5
+*.joblib
 /models/
+results/rehab_models/
+results/rehab_features_cache.npz
 
 # Data files
 *.db

@@ -11,11 +11,17 @@ Resumable: skips videos that already have a corresponding .npz file.
 
 from __future__ import annotations
 
+import os
+os.environ.setdefault("GLOG_minloglevel", "2")
+os.environ.setdefault("TF_CPP_MIN_LOG_LEVEL", "3")
+
 import argparse
 import csv
+import time
 import warnings
+from collections import defaultdict
 from pathlib import Path
-from typing import Dict, List, Optional, Tuple
+from typing import Dict, List, Optional, Set, Tuple
 
 import cv2
 import numpy as np
@@ -133,17 +139,22 @@ class BlazePoseExtractor:
             self._pose = None
 
 
-def load_video_frame_bounds(segmentation_csv: Path) -> Tuple[Dict[str, Tuple[int, int]], int]:
+def load_video_frame_bounds(
+    segmentation_csv: Path,
+) -> Tuple[Dict[str, Tuple[int, int]], int, Dict[str, Set[int]], Dict[str, Set[int]]]:
     """
-    Read Segmentation.csv and compute (min_first_frame, max_last_frame) per video_id.
+    Read Segmentation.csv and compute (min_first_frame, max_last_frame),
+    exercise_ids, and person_ids per video_id.
 
     Args:
         segmentation_csv: Path to semicolon-separated Segmentation.csv.
 
     Returns:
-        Tuple of ({video_id: (min_first_frame, max_last_frame)}, global_min_first_frame).
+        Tuple of (bounds, global_min_first_frame, video_exercises, video_persons).
     """
     bounds: Dict[str, Tuple[int, int]] = {}
+    video_exercises: Dict[str, Set[int]] = defaultdict(set)
+    video_persons: Dict[str, Set[int]] = defaultdict(set)
     global_min_first: Optional[int] = None
 
     with segmentation_csv.open("r", encoding="utf-8", newline="") as f:
@@ -152,6 +163,8 @@ def load_video_frame_bounds(segmentation_csv: Path) -> Tuple[Dict[str, Tuple[int
             vid = row["video_id"].strip()
             first_f = int(row["first_frame"])
             last_f = int(row["last_frame"])
+            video_exercises[vid].add(int(row["exercise_id"]))
+            video_persons[vid].add(int(row["person_id"]))
             if global_min_first is None or first_f < global_min_first:
                 global_min_first = first_f
             if vid not in bounds:
@@ -160,18 +173,29 @@ def load_video_frame_bounds(segmentation_csv: Path) -> Tuple[Dict[str, Tuple[int
                 prev_min, prev_max = bounds[vid]
                 bounds[vid] = (min(prev_min, first_f), max(prev_max, last_f))
 
-    return bounds, (global_min_first if global_min_first is not None else 0)
+    return (
+        bounds,
+        (global_min_first if global_min_first is not None else 0),
+        dict(video_exercises),
+        dict(video_persons),
+    )
 
 
 def match_videos_by_prefix(
-    videos_dir: Path, video_ids: List[str]
+    videos_dir: Path,
+    video_ids: List[str],
+    camera_tag: str = "Camera17",
+    video_exercises: Optional[Dict[str, Set[int]]] = None,
 ) -> List[Tuple[str, Path]]:
     """
-    Match Camera17 video files in videos_dir to video_ids by filename prefix.
+    Recursively match Camera17 video files in videos_dir (including Ex1..Ex6 subfolders)
+    to video_ids by filename prefix + camera_tag.
 
     Args:
-        videos_dir: Directory containing video files.
+        videos_dir: Root directory containing video files or exercise subfolders.
         video_ids: Ordered list of video_ids from Segmentation.csv.
+        camera_tag: Required camera identifier in filename (default 'Camera17').
+        video_exercises: Optional mapping {video_id: {exercise_id}} to verify Ex* subfolder names.
 
     Returns:
         List of (video_id, video_path) tuples sorted by video_id.
@@ -179,17 +203,41 @@ def match_videos_by_prefix(
     if not videos_dir.exists():
         return []
 
-    candidate_files = sorted(
-        p for p in videos_dir.iterdir()
-        if p.is_file() and p.suffix in VIDEO_EXTENSIONS
+    all_videos = sorted(
+        p for p in videos_dir.rglob("*")
+        if p.is_file() and p.suffix in VIDEO_EXTENSIONS and not p.name.startswith(".")
+    )
+    has_camera_tags = any(camera_tag in p.name or "Camera18" in p.name for p in all_videos)
+    candidate_files = (
+        [p for p in all_videos if camera_tag in p.name]
+        if has_camera_tags
+        else all_videos
     )
 
     matched: List[Tuple[str, Path]] = []
+    mismatches: List[Tuple[str, str, Set[int]]] = []
     for vid in sorted(set(video_ids)):
         matches = [p for p in candidate_files if p.name.startswith(vid)]
+        if len(matches) > 1:
+            warnings.warn(
+                f"Multiple {camera_tag} files matched {vid}: {[m.name for m in matches]}",
+                UserWarning,
+                stacklevel=2,
+            )
         if matches:
-            # Prefer exact stem match or first sorted match
-            matched.append((vid, matches[0]))
+            chosen = matches[0]
+            matched.append((vid, chosen))
+            if video_exercises and chosen.parent.name.startswith("Ex"):
+                expected = {f"Ex{eid}" for eid in video_exercises.get(vid, set())}
+                if expected and chosen.parent.name not in expected:
+                    mismatches.append((vid, chosen.parent.name, video_exercises[vid]))
+
+    if mismatches:
+        warnings.warn(
+            f"Subfolder/exercise_id mismatches found: {mismatches}",
+            UserWarning,
+            stacklevel=2,
+        )
     return matched
 
 
@@ -274,46 +322,72 @@ def run_extraction(
     segmentation_csv: Path,
     output_dir: Path,
     limit: Optional[int] = None,
-    model_path: Optional[Path] = None,
+    model_path: Optional[Path] = Path("models/pose_landmarker_full.task"),
     min_detection_confidence: float = 0.5,
     min_tracking_confidence: float = 0.5,
+    diverse: bool = False,
 ) -> Dict[str, int]:
     """
     Run landmark extraction across matched Camera17 videos.
 
     Args:
-        videos_dir: Directory containing Camera17 videos.
+        videos_dir: Directory containing Camera17 videos (flat or Ex1..Ex6 subfolders).
         segmentation_csv: Path to Segmentation.csv.
         output_dir: Directory where .npz files will be saved.
         limit: Optional limit on number of videos to process.
         model_path: Optional MediaPipe .task bundle path.
         min_detection_confidence: BlazePose detection confidence.
         min_tracking_confidence: BlazePose tracking confidence.
+        diverse: When limit is set, pick videos from distinct exercises and persons.
 
     Returns:
         Summary counts dict ('matched', 'processed', 'skipped').
     """
     output_dir.mkdir(parents=True, exist_ok=True)
-    frame_bounds, global_min_first = load_video_frame_bounds(segmentation_csv)
-    matched = match_videos_by_prefix(videos_dir, list(frame_bounds.keys()))
+    frame_bounds, global_min_first, video_exercises, video_persons = load_video_frame_bounds(
+        segmentation_csv
+    )
+    matched = match_videos_by_prefix(
+        videos_dir,
+        list(frame_bounds.keys()),
+        camera_tag="Camera17",
+        video_exercises=video_exercises,
+    )
 
     print(f"CSV min(first_frame) = {global_min_first} (across {len(frame_bounds)} video_ids)")
-    print(f"Matched {len(matched)} video file(s) in {videos_dir}")
+    print(f"Matched {len(matched)} Camera17 video file(s) in {videos_dir}")
 
     if matched:
-        print("First 5 matched (video_id -> filename):")
+        print("First 5 matched (video_id -> relative path):")
         for vid, vpath in matched[:5]:
-            print(f"  {vid} -> {vpath.name}")
+            print(f"  {vid} -> {vpath.relative_to(videos_dir)}")
     else:
         print("No video files found to process.")
         return {"matched": 0, "processed": 0, "skipped": 0}
 
-    to_process = matched[:limit] if limit is not None else matched
+    if limit is not None and diverse:
+        selected: List[Tuple[str, Path]] = []
+        seen_ex: Set[int] = set()
+        seen_pid: Set[int] = set()
+        for vid, vpath in matched:
+            exs = video_exercises.get(vid, set())
+            pids = video_persons.get(vid, set())
+            if not (exs & seen_ex) and not (pids & seen_pid):
+                selected.append((vid, vpath))
+                seen_ex |= exs
+                seen_pid |= pids
+                if len(selected) >= limit:
+                    break
+        to_process = selected if len(selected) == limit else matched[:limit]
+    else:
+        to_process = matched[:limit] if limit is not None else matched
+
     extractor: Optional[BlazePoseExtractor] = None
     processed_count = 0
     skipped_count = 0
     all_last_le_num_frames = True
     any_last_eq_num_frames = False
+    video_times: List[float] = []
 
     try:
         for vid, vpath in tqdm(to_process, desc="Extracting landmarks", unit="video"):
@@ -322,17 +396,22 @@ def run_extraction(
                 skipped_count += 1
                 continue
 
-            if extractor is None:
-                extractor = BlazePoseExtractor(
-                    model_path=model_path,
-                    min_detection_confidence=min_detection_confidence,
-                    min_tracking_confidence=min_tracking_confidence,
-                )
+            # Create a fresh extractor per video so VIDEO-mode timestamps and tracking state never bleed across videos
+            if extractor is not None:
+                extractor.close()
+            extractor = BlazePoseExtractor(
+                model_path=model_path,
+                min_detection_confidence=min_detection_confidence,
+                min_tracking_confidence=min_tracking_confidence,
+            )
 
-            _, max_last = frame_bounds[vid]
+            t0 = time.perf_counter()
+            min_first, max_last = frame_bounds[vid]
             lms, world_lms, det, fps, num_frames = extract_video_landmarks(
                 vpath, extractor, max_last_frame=max_last
             )
+            elapsed = time.perf_counter() - t0
+            video_times.append(elapsed)
 
             if max_last > num_frames:
                 all_last_le_num_frames = False
@@ -350,9 +429,12 @@ def run_extraction(
                 fps=np.float32(fps),
             )
             det_rate = float(det.mean() * 100.0) if len(det) > 0 else 0.0
+            exs_str = ",".join(str(e) for e in sorted(video_exercises.get(vid, set())))
+            pids_str = ",".join(str(p) for p in sorted(video_persons.get(vid, set())))
             print(
-                f"Saved {out_path.name}: frames={num_frames}, fps={fps:.2f}, "
-                f"max_last_frame={max_last}, detected={det_rate:.1f}%"
+                f"Saved {out_path.name} (Ex{exs_str}, person={pids_str}, file={vpath.name}): "
+                f"frames={num_frames}, fps={fps:.2f}, min_first_frame={min_first}, "
+                f"max_last_frame={max_last}, detected={det_rate:.1f}%, time={elapsed:.2f}s"
             )
             processed_count += 1
     finally:
@@ -360,6 +442,12 @@ def run_extraction(
             extractor.close()
 
     if processed_count > 0:
+        avg_t = sum(video_times) / len(video_times)
+        est_total_min = (avg_t * len(matched)) / 60.0
+        print(
+            f"Timing: avg {avg_t:.2f}s/video -> estimated total for {len(matched)} Camera17 videos: "
+            f"{est_total_min:.1f} min ({avg_t * len(matched):.0f}s)"
+        )
         if global_min_first >= 1 and all_last_le_num_frames:
             indexing_note = (
                 "1-based confirmed (min first_frame >= 1 and last_frame <= num_frames"
@@ -405,8 +493,13 @@ def main() -> None:
     parser.add_argument(
         "--model-path",
         type=Path,
-        default=None,
+        default=Path("models/pose_landmarker_full.task"),
         help="Path to MediaPipe PoseLandmarker .task file (if using mediapipe>=1.2).",
+    )
+    parser.add_argument(
+        "--diverse",
+        action="store_true",
+        help="When --limit is set, select videos from distinct exercises and persons.",
     )
     parser.add_argument(
         "--min-detection-confidence",
@@ -430,6 +523,7 @@ def main() -> None:
         model_path=args.model_path,
         min_detection_confidence=args.min_detection_confidence,
         min_tracking_confidence=args.min_tracking_confidence,
+        diverse=args.diverse,
     )
     print(f"Done: {summary}")
 

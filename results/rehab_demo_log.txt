@@ -1,0 +1,152 @@
+
+==============================================================================
+  1. DATASET & FEATURE CACHE SUMMARY
+==============================================================================
+Loaded 1057 repetitions x 85 features (cache: results/rehab_features_cache.npz)
+
+==============================================================================
+  2. CROSS-VALIDATION SETUP
+==============================================================================
+Exercises found         : ['1 (Arm Abduction)', '2 (Arm VW)', '3 (Table Push-Ups)', '4 (Leg Abduction)', '5 (Lunge)', '6 (Squats)']
+Total repetitions       : 1057 (correct=558, incorrect=499)
+CV Strategy             : Leave-One-Person-Out (grouped by person_id, seed=42)
+Subject Pinning         : Person 10 always kept in training set (never a test fold)
+
+==============================================================================
+  3. PER-EXERCISE RESULTS (LOPO CROSS-VALIDATION)
+==============================================================================
+ exercise_id  exercise_name         model  n_reps  accuracy  accuracy_std    f1  f1_std  auroc  tn  fp  fn  tp
+           1  Arm Abduction random_forest     178     0.825         0.168 0.816   0.186  0.846  73  15  19  71
+           1  Arm Abduction        logreg     178     0.679         0.177 0.667   0.197  0.712  55  33  28  62
+           1  Arm Abduction      majority     178     0.485         0.026 0.588   0.208  0.500  10  78  14  76
+           2         Arm VW random_forest     208     0.476         0.101 0.296   0.221  0.558  69  45  64  30
+           2         Arm VW        logreg     208     0.492         0.109 0.426   0.198  0.572  56  58  47  47
+           2         Arm VW      majority     208     0.551         0.130 0.000   0.000  0.500 114   0  94   0
+           3 Table Push-Ups random_forest      96     0.673         0.325 0.620   0.393  0.859  29  18  11  30
+           3 Table Push-Ups        logreg      96     0.620         0.311 0.570   0.374  0.923  26  21  15  26
+           3 Table Push-Ups      majority      96     0.419         0.181 0.000   0.000  0.500  37  10  41   0
+           4  Leg Abduction random_forest     210     0.813         0.113 0.798   0.178  0.882  70  20  21  99
+           4  Leg Abduction        logreg     210     0.720         0.130 0.727   0.166  0.820  56  34  26  94
+           4  Leg Abduction      majority     210     0.581         0.144 0.726   0.102  0.500   0  90   0 120
+           5          Lunge random_forest     174     0.631         0.093 0.509   0.296  0.772  64  32  32  46
+           5          Lunge        logreg     174     0.468         0.113 0.365   0.281  0.593  44  52  41  37
+           5          Lunge      majority     174     0.430         0.163 0.000   0.000  0.500  75  21  78   0
+           6         Squats random_forest     191     0.634         0.182 0.686   0.184  0.777  33  28  39  91
+           6         Squats        logreg     191     0.684         0.141 0.736   0.148  0.801  36  25  34  96
+           6         Squats      majority     191     0.674         0.171 0.793   0.123  0.500   0  61   0 130
+
+==============================================================================
+  4. OVERALL MEAN ACROSS EXERCISES
+==============================================================================
+        model  accuracy    f1  auroc
+       logreg     0.610 0.582  0.737
+     majority     0.523 0.351  0.500
+random_forest     0.675 0.621  0.782
+
+==============================================================================
+  5. RANDOM FOREST ACCURACY BY CAMERA17 ORIENTATION
+==============================================================================
+  Ex 1 (Arm Abduction)    | front:  76.1% (n=88) | half-profile:  85.6% (n=90) | profile:   N/A  (n=0)
+  Ex 2 (Arm VW)           | front:  49.5% (n=109) | half-profile:  45.5% (n=99) | profile:   N/A  (n=0)
+  Ex 3 (Table Push-Ups)   | front:   N/A  (n=0) | half-profile:   N/A  (n=0) | profile:  67.0% (n=88)
+  Ex 4 (Leg Abduction)    | front:  83.6% (n=116) | half-profile:  76.6% (n=94) | profile:   N/A  (n=0)
+  Ex 5 (Lunge)            | front:  72.7% (n=88) | half-profile:  53.5% (n=86) | profile:   N/A  (n=0)
+  Ex 6 (Squats)           | front:  72.4% (n=98) | half-profile:  57.0% (n=93) | profile:   N/A  (n=0)
+
+==============================================================================
+  6. RANDOM FOREST PER-PERSON ACCURACY (HELD-OUT TEST FOLDS)
+==============================================================================
+  (Person 10 is always pinned to training and never evaluated as a test fold)
+ exercise_id        P1        P2        P3        P4        P5        P6        P7        P8        P9
+           1   58%(24)   90%(20)   95%(20)   57%(21)   62%(21)  100%(10)   90%(20)   95%(20)   95%(22)
+           2   46%(26)   48%(25)   50%(22)   74%(23)   45%(20)   43%(21)   46%(24)   36%(22)   40%(25)
+           3   75%(16)    62%(8)   46%(13)  100%(10)    0%(10)  100%(10)       -    100%(10)   55%(11)
+           4   73%(30)  100%(21)   67%(27)   71%(21)   81%(21)   83%(24)   95%(20)   91%(23)   70%(23)
+           5       -     65%(20)   62%(21)   50%(20)   76%(25)   65%(20)   65%(20)   48%(25)   74%(23)
+           6   89%(27)   86%(22)   50%(20)   75%(20)   45%(20)   76%(21)   55%(20)   33%(18)   61%(23)
+
+==============================================================================
+  7. RANDOM FOREST POOLED CONFUSION MATRICES (PER EXERCISE)
+==============================================================================
+
+Exercise 1 (Arm Abduction):
+                 Pred 0 (Incorr)   Pred 1 (Corr)
+  True 0 (Incorr)            73               15
+  True 1 (Corr)              19               71
+
+Exercise 2 (Arm VW):
+                 Pred 0 (Incorr)   Pred 1 (Corr)
+  True 0 (Incorr)            69               45
+  True 1 (Corr)              64               30
+
+Exercise 3 (Table Push-Ups):
+                 Pred 0 (Incorr)   Pred 1 (Corr)
+  True 0 (Incorr)            29               18
+  True 1 (Corr)              11               30
+
+Exercise 4 (Leg Abduction):
+                 Pred 0 (Incorr)   Pred 1 (Corr)
+  True 0 (Incorr)            70               20
+  True 1 (Corr)              21               99
+
+Exercise 5 (Lunge):
+                 Pred 0 (Incorr)   Pred 1 (Corr)
+  True 0 (Incorr)            64               32
+  True 1 (Corr)              32               46
+
+Exercise 6 (Squats):
+                 Pred 0 (Incorr)   Pred 1 (Corr)
+  True 0 (Incorr)            33               28
+  True 1 (Corr)              39               91
+
+Saved confusion matrix figures -> results/rehab_confusion_matrices.png and results/rehab_cm_ex1..6.png
+
+==============================================================================
+  8. TOP FEATURE IMPORTANCES (RANDOM FOREST, TOP 3 PER EXERCISE)
+==============================================================================
+  Ex 1 (Arm Abduction)   : right_elbow_mean (0.136), right_elbow_min (0.100), right_elbow_max (0.045)
+  Ex 2 (Arm VW)          : left_shoulder_min (0.061), right_shoulder_min (0.041), left_shoulder_rom (0.037)
+  Ex 3 (Table Push-Ups)  : left_hip_mean (0.052), left_hip_max (0.051), right_hip_min (0.050)
+  Ex 4 (Leg Abduction)   : trunk_lean_std (0.061), trunk_lean_rom (0.059), trunk_lean_max (0.057)
+  Ex 5 (Lunge)           : right_elbow_std (0.072), right_elbow_min (0.062), right_elbow_rom (0.056)
+  Ex 6 (Squats)          : trunk_lean_max (0.059), trunk_lean_std (0.059), trunk_lean_rom (0.050)
+
+==============================================================================
+  9. FINAL SUMMARY: RANDOM FOREST VS. MAJORITY BASELINE
+==============================================================================
+  Ex 1 (Arm Abduction)    | Accuracy: BEAT ( 82.5% vs  48.5%) | AUROC: BEAT     (0.846 vs 0.500)
+  Ex 2 (Arm VW)           | Accuracy: MISS ( 47.6% vs  55.1%) | AUROC: MARGINAL (0.558 vs 0.500)
+    Note: RF did not beat the majority baseline on accuracy; cause not established.
+  Ex 3 (Table Push-Ups)   | Accuracy: BEAT ( 67.3% vs  41.9%) | AUROC: BEAT     (0.859 vs 0.500)
+  Ex 4 (Leg Abduction)    | Accuracy: BEAT ( 81.3% vs  58.1%) | AUROC: BEAT     (0.882 vs 0.500)
+  Ex 5 (Lunge)            | Accuracy: BEAT ( 63.1% vs  43.0%) | AUROC: BEAT     (0.772 vs 0.500)
+  Ex 6 (Squats)           | Accuracy: MISS ( 63.4% vs  67.4%) | AUROC: BEAT     (0.777 vs 0.500)
+    Note: RF did not beat the majority baseline on accuracy; cause not established.
+
+Completed in 9.00s
+
+>>> Mean accuracy across 6 exercises: 67.5% (majority baseline: 52.3%)
+
+--- KNOWN CORRECT REPETITION ---
+Exercise / Person   : Ex 1 (Arm Abduction), Person 9 [held-out person: model never saw this person]
+True Label (CSV)    : correct (1)
+Predicted Label     : CORRECT (1)                                   [ESTIMATED]
+Quality Score       :  84.1 / 100  [█████████████████████░░░░]          [ESTIMATED]
+Repetition Duration : 5.67 s                                         [MEASURED]
+Top Joint ROMs      : right_shoulder=118.3°, left_shoulder=29.2°, left_elbow=15.4°          [MEASURED]
+Differences from typical correct reps (not validated against clinician annotation) [ESTIMATED]:
+  Rep is consistent with correct reps; no deviation list shown
+
+--- KNOWN INCORRECT REPETITION ---
+Exercise / Person   : Ex 1 (Arm Abduction), Person 2 [held-out person: model never saw this person]
+True Label (CSV)    : incorrect (0)
+Predicted Label     : INCORRECT (0)                                   [ESTIMATED]
+Quality Score       :  20.1 / 100  [█████░░░░░░░░░░░░░░░░░░░░]          [ESTIMATED]
+Repetition Duration : 3.50 s                                         [MEASURED]
+Top Joint ROMs      : right_shoulder=115.4°, right_elbow=19.9°, trunk_lean=16.3°          [MEASURED]
+Differences from typical correct reps (not validated against clinician annotation) [ESTIMATED]:
+  1. right elbow: minimum angle 14 degrees lower than in correct reps (5.3 SD)
+  2. right ankle: minimum angle 4 degrees higher than in correct reps (3.6 SD)
+  3. trunk lean: range of motion 8 degrees higher than in correct reps (2.8 SD)
+
+Saved side-by-side previews -> results/rehab_preview_correct.png, results/rehab_preview_incorrect.png

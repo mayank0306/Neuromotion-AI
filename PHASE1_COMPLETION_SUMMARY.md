@@ -69,7 +69,7 @@
   - MLP architecture for 5-class yoga pose classification
   - Dataset loading and splitting logic
 - `/backend/app/ai-models/ml-pipelines/rehab_assessment_train.py`:
-  - Multi-task MLP with classification (UI-PRMD) and regression (KIMORE) heads
+  - Legacy multi-task MLP scaffold (superseded in Phase 1 by `src/models/baseline.py` on REHAB24-6; KIMORE is planned; UI-PRMD was not used because its download was not accessible)
   - Dual dataset handling
 
 ## Verification Status
@@ -91,9 +91,9 @@ Upon your confirmation, I can proceed with:
 - Add angle deviation calculations based on training-set class means
 
 ### Phase 3: Rehabilitation Assessment Module (Core)
-- Implement actual dual-head model loading (classification + regression)
-- Create subject-independent splitting logic for UI-PRMD (5 subjects train / 2 validation / 3 test, rotated)
-- Implement stratified splitting for KIMORE (~70/15/15 stratified by diagnosis group)
+- Primary dataset: **REHAB24-6** (leave-one-person-out evaluation across 6 exercises)
+- **KIMORE** is planned for continuous clinical quality scoring
+- **UI-PRMD** was not used (its download was not accessible); legacy splitting helper retained for reference
 - Develop explainable AI component for joint-level deviation analysis
 - Persist reference means from training data
 

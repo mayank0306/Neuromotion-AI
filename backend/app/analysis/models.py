@@ -4,8 +4,9 @@ Shared between training pipelines and backend inference.
 
 Two models:
 1. YogaClassifierMLP: Kaggle Yoga 5-Class classifier (5 classes).
-2. RehabQualityMLP: Multi-task model with UI-PRMD classification head (correct/incorrect)
-   and KIMORE regression head (continuous clinician quality score 0-100).
+2. RehabQualityMLP: Multi-task model with binary correctness classification head
+   (REHAB24-6 primary; UI-PRMD was not used as its download was not accessible)
+   and a planned KIMORE quality score regression head (0-100).
 """
 
 from typing import List, Tuple, Dict, Any, Optional
@@ -63,8 +64,8 @@ class RehabQualityMLP(nn.Module):
     """
     Multi-task MLP for Rehabilitation Movement Quality Assessment.
     Shared representation with:
-    1. Classification head: UI-PRMD correct vs incorrect form (2 classes)
-    2. Regression head: KIMORE continuous clinician quality score (0-100)
+    1. Classification head: binary correct vs incorrect form (REHAB24-6 primary; UI-PRMD not used)
+    2. Regression head: planned KIMORE continuous clinician quality score (0-100)
     """
 
     def __init__(self,
@@ -87,14 +88,14 @@ class RehabQualityMLP(nn.Module):
 
         self.shared_backbone = nn.Sequential(*layers)
 
-        # Head 1: UI-PRMD classification (0: incorrect, 1: correct)
+        # Head 1: Binary correctness classification (0: incorrect, 1: correct)
         self.classifier_head = nn.Sequential(
             nn.Linear(prev_dim, 16),
             nn.ReLU(),
             nn.Linear(16, 2)
         )
 
-        # Head 2: KIMORE regression (continuous quality score 0-100)
+        # Head 2: Planned KIMORE quality score regression (0-100)
         self.regression_head = nn.Sequential(
             nn.Linear(prev_dim, 16),
             nn.ReLU(),
@@ -123,7 +124,8 @@ class RehabQualityMLP(nn.Module):
 
 def split_ui_prmd_subjects(subjects: List[int], fold: int = 0) -> Dict[str, List[int]]:
     """
-    Split UI-PRMD subjects into rotating 5 train / 2 validation / 3 test folds.
+    Legacy subject-independent 5/2/3 rotating subject fold helper (originally drafted for
+    UI-PRMD, which was not used because its download was not accessible; REHAB24-6 is primary).
     Strictly splits by subject ID to prevent data leakage across frames or reps.
 
     Args:

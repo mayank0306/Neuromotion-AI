@@ -7,7 +7,7 @@ model:
   input_features: 99  # 33 landmarks * 3 coordinates (x,y,z)
   hidden_layers: [128, 64, 32]
   # Dual output heads
-  classification_head:  # For UI-PRMD (correct/incorrect)
+  classification_head:  # Binary correctness (REHAB24-6 primary; UI-PRMD not used)
     num_classes: 2
     activation: softmax
   regression_head:  # For KIMORE (quality score 0-100)
@@ -27,21 +27,28 @@ training:
     regression: 0.5
 
 # Dataset configurations
+# Primary: REHAB24-6 (datasets/rehab24_6/); KIMORE is planned; UI-PRMD was not used (download not accessible).
 datasets:
-  ui_prmd:  # University of Idaho Physical Rehabilitation Movement Dataset
+  rehab24_6:
+    name: rehab24-6
+    type: classification  # Binary correct/incorrect repetitions
+    subjects_total: 10
+    exercises: 6
+    data_path: ${DATASET_PATH}/rehab24_6
+
+  ui_prmd:  # LEGACY / NOT USED (download not accessible)
     name: ui-prmd
     type: classification  # Correct/incorrect repetitions
     subjects_total: 10
     exercises: 10
-    # Subject-independent split: 5 train / 2 validation / 3 test
-    # Rotated across folds
-    train_subjects: [1, 2, 3, 4, 5]  # Example - would rotate in actual implementation
+    # Legacy placeholder split: 5 train / 2 validation / 3 test
+    train_subjects: [1, 2, 3, 4, 5]
     validation_subjects: [6, 7]
     test_subjects: [8, 9, 10]
     data_path: ${DATASET_PATH}/ui-prmd
-    features: skeleton_joint_angles  # Using provided joint angles from Kinect/Vicon
+    features: skeleton_joint_angles
 
-  kimore:  # KIMORE dataset
+  kimore:  # PLANNED dataset
     name: kimore
     type: regression  # Continuous quality score
     subjects_total: 78  # 44 healthy + 34 patients
@@ -58,7 +65,7 @@ datasets:
 # Reference values for angle deviation calculations
 reference_means:
   # Computed from training data during training pipeline
-  # Would be populated after training on UI-PRMD and KIMORE
+  # Populated from training data (REHAB24-6 primary; KIMORE planned)
   # Format: {exercise_name: {joint_angle: mean_value}}
   shoulder_abduction:
     left_shoulder_abduction: 90.0

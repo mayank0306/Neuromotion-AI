@@ -1,8 +1,16 @@
 """
-AI Models unified training entry point for NeuroMotion.
-Supports:
-1. Flagship: Rehab Movement Quality Assessment (UI-PRMD classification + KIMORE regression)
-2. Supporting: Yoga 5-Class classifier (Kaggle Yoga 5-Class)
+LEGACY ENTRY POINT (unused by the current Phase 1 REHAB24-6 / Yoga pipelines).
+
+Do not use this script for Phase 1 training. Use the active pipelines instead:
+  1. Extract REHAB24-6 landmarks:
+     PYTHONPATH=. /Users/mayank/miniconda3/envs/neuro/bin/python -m src.data.extract_landmarks
+  2. Run REHAB24-6 baseline LOPO evaluation & demo:
+     PYTHONPATH=. /Users/mayank/miniconda3/envs/neuro/bin/python -m src.models.baseline --demo
+  3. Run supporting Yoga 5-Class training & demo:
+     PYTHONPATH=. /Users/mayank/miniconda3/envs/neuro/bin/python -m src.yoga.train --demo
+
+Note: REHAB24-6 is the primary dataset, KIMORE is planned, and UI-PRMD was not used
+(its download was not accessible).
 """
 
 from __future__ import annotations
@@ -22,26 +30,27 @@ from app.ai_models.ml_pipelines.yoga_classifier_train import train_yoga_classifi
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="NeuroMotion Model Training Pipeline")
+    parser = argparse.ArgumentParser(description="NeuroMotion Legacy Model Training Pipeline")
     parser.add_argument(
         "--model",
         choices=["rehab", "yoga", "all"],
         default="all",
-        help="Which model to train: 'rehab' (flagship), 'yoga' (supporting), or 'all'",
+        help="Which legacy model to train: 'rehab', 'yoga', or 'all'",
     )
     parser.add_argument("--epochs", type=int, default=5, help="Number of training epochs")
     parser.add_argument("--config", type=Path, default=None, help="Optional config path")
     args = parser.parse_args()
 
-    print(f"Starting training run for model: {args.model}")
+    print("NOTE: ai-models/train.py is a legacy entry point. Use `src.models.baseline` and `src.yoga.train` for Phase 1.")
+    print(f"Starting legacy training run for model: {args.model}")
 
     if args.model in ("rehab", "all"):
-        print("Training Rehab Movement Quality Assessment Model (UI-PRMD + KIMORE)...")
+        print("Training legacy Rehab Movement Quality Assessment Model (REHAB24-6 primary; KIMORE planned; UI-PRMD not used)...")
         rehab_res = train_rehab_assessment_model(epochs=args.epochs)
         print("Rehab model training complete:", rehab_res)
 
     if args.model in ("yoga", "all"):
-        print("Training Yoga Classifier Model (Kaggle Yoga 5-Class)...")
+        print("Training legacy Yoga Classifier Model (Kaggle Yoga 5-Class)...")
         yoga_res = train_yoga_classifier_model(epochs=args.epochs)
         print("Yoga classifier training complete:", yoga_res)
 

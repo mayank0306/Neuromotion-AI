@@ -2,7 +2,7 @@
 Unit tests for PyTorch models and subject-based splitting logic.
 Verifies:
 - Splitting by subject only (never frame or rep)
-- UI-PRMD rotating subject folds (5/2/3)
+- Legacy subject fold helper (originally drafted for UI-PRMD, not used; REHAB24-6 is primary)
 - KIMORE stratified subject splits (~70/15/15)
 - Yoga official train/test with 80/20 train/val carve-out
 - MLP architectures and forward pass shapes
@@ -22,7 +22,7 @@ from app.analysis.models import (
 
 
 def test_ui_prmd_splits_by_subject():
-    """Verify UI-PRMD rotates across 5/2/3 subject folds without overlap."""
+    """Verify legacy 5/2/3 rotating subject fold helper produces disjoint folds."""
     subjects = list(range(1, 11))
     for fold in range(5):
         splits = split_ui_prmd_subjects(subjects, fold=fold)

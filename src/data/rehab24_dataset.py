@@ -18,6 +18,8 @@ from typing import Any, Dict, List, Optional, Tuple
 import numpy as np
 from torch.utils.data import Dataset
 
+from src.data.extract_landmarks import load_video_frame_bounds, match_videos_by_prefix
+
 logger = logging.getLogger(__name__)
 
 
@@ -264,3 +266,17 @@ class Rehab24Dataset(Dataset):
 
     def __getitem__(self, idx: int) -> Dict[str, Any]:
         return self.samples[idx]
+
+    def verify_video_sources(self, videos_dir: Path) -> Dict[str, Path]:
+        """
+        Recursively locate Camera17 video files for all video_ids in Segmentation.csv
+        and check that Ex* subfolders match CSV exercise_id.
+        """
+        bounds, _, video_exercises, _ = load_video_frame_bounds(self.segmentation_csv)
+        matched = match_videos_by_prefix(
+            videos_dir=Path(videos_dir),
+            video_ids=list(bounds.keys()),
+            camera_tag="Camera17",
+            video_exercises=video_exercises,
+        )
+        return dict(matched)

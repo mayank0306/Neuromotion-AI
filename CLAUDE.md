@@ -6,9 +6,8 @@
 
 ### Flagship vs. Supporting Modules
 1. **Flagship Module: Rehab Movement Quality Assessment**
-   - Predicts a continuous quality score (0–100) via a multi-task MLP regression head trained on the KIMORE clinical dataset.
-   - Evaluates form correctness (correct vs. incorrect) via a UI-PRMD classification head.
-   - Generates explainable clinical diagnostics identifying the exact joint and movement phase causing low scores based on deviations from training-set class means.
+   - Uses **REHAB24-6** as the primary dataset (Phase 1 leave-one-person-out evaluation on 6 exercises, 10 subjects). **KIMORE** is planned for continuous clinical quality score (0–100) regression. **UI-PRMD** was not used (its download was not accessible).
+   - Evaluates form correctness (correct vs. incorrect) and generates explainable diagnostics identifying joint deviations from typical correct reps.
 2. **Supporting Module: Yoga Pose Classification**
    - Kaggle Yoga 5-Class classifier (Warrior II, Downward Dog, Tree, Goddess, Plank). Secondary supporting module, not the headline.
 3. **Deterministic Geometric Modules: Posture, Gait, Balance, Flexibility**
@@ -30,8 +29,8 @@ Shared Landmark Processing
        │
        ▼
 Shared Feature Engineering (Joint angles, ROM, bilateral symmetry, temporal features)
-  ├── Flagship Rehab: RehabQualityMLP (UI-PRMD classification + KIMORE regression)
-  ├── Supporting Yoga: YogaClassifierMLP (Kaggle Yoga 5-Class)
+  ├── Flagship Rehab: REHAB24-6 primary pipeline (KIMORE planned; UI-PRMD not used)
+  ├── Supporting Yoga: YogaClassifierMLP / RF (Kaggle Yoga 5-Class)
   └── Rule Modules: Posture, Gait, Balance, Flexibility (Deterministic geometry)
        │
        ▼
@@ -48,9 +47,10 @@ Weighted Composite Scoring & Joint Deviation Explanations
 - **Persisted Class Means:** Corrections are deviations from training-set class means, computed during training and persisted for inference in `reference_stats.json`.
 - **V1 Input Mode:** Recorded video upload only (`POST /api/v1/analysis/video`). Real-time scaffolding is gated behind `ENABLE_REALTIME_ANALYSIS = False`.
 - **Subject-Based Splits:** Splits are strictly by subject (never by frame or rep):
-  - UI-PRMD: 5 train / 2 validation / 3 test rotating folds (`GroupKFold`).
-  - KIMORE: ~70 / 15 / 15 stratified by diagnosis group.
-  - Yoga: Official train/test split with an 80/20 train/val carve-out.
+  - REHAB24-6 (primary): Leave-one-person-out cross-validation across subjects (with person 10 pinned to train due to single-class/small-sample constraints).
+  - KIMORE (planned): ~70 / 15 / 15 stratified by diagnosis group.
+  - UI-PRMD (not used — download not accessible): Legacy `split_ui_prmd_subjects` helper retained in `backend/app/analysis/models.py` for reference.
+  - Yoga: Grouped 5-fold CV (StratifiedGroupKFold on perceptual-hash duplicate groups).
 
 ## Directory Structure
 
